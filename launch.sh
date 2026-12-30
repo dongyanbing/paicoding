@@ -59,10 +59,13 @@ function run() {
   load_env
   mkdir -p "${LOG_DIR}"
   echo "启动脚本：==========="
-  echo "nohup java -server -Xms512m -Xmx2048m -Xmn512m -XX:NativeMemoryTracking=detail -XX:-OmitStackTraceInFastThrow -jar ${JAR_NAME} >> ${STARTUP_LOG_FILE} 2>&1 &"
-  echo "==========="
+  # JDWP 远程调试端口（Java 8 语法，address 不带 *）
+  DEBUG_PORT="${DEBUG_PORT:-5005}"
+  DEBUG_OPTS="-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=${DEBUG_PORT}"
+  echo "nohup java ${DEBUG_OPTS} -server -Xms512m -Xmx2048m -Xmn512m -XX:NativeMemoryTracking=detail -XX:-OmitStackTraceInFastThrow -jar ${JAR_NAME} >> ${STARTUP_LOG_FILE} 2>&1 &"
+  echo "=========== [JDWP debug port: ${DEBUG_PORT}] ==========="
   # ms 堆大小  mx 最大堆大小  mn 新生代大小
-  nohup java -server -Dspring.devtools.restart.enabled=false -Xms512m -Xmx2048m -Xmn512m -XX:NativeMemoryTracking=detail -XX:-OmitStackTraceInFastThrow -jar ${JAR_NAME} >> "${STARTUP_LOG_FILE}" 2>&1 &
+  nohup java ${DEBUG_OPTS} -server -Dspring.devtools.restart.enabled=false -Xms512m -Xmx2048m -Xmn512m -XX:NativeMemoryTracking=detail -XX:-OmitStackTraceInFastThrow -jar ${JAR_NAME} >> "${STARTUP_LOG_FILE}" 2>&1 &
   echo $! 1> pid.log
 }
 
